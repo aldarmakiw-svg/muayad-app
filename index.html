@@ -556,7 +556,16 @@ const Voice = (() => {
       }
       if (!metered) fake();
       a.onended = a.onerror = () => { stopMeters(); res(); };
-      a.play().catch(() => { stopMeters(); res(); });
+      a.play().catch(err => {
+        stopMeters();
+        // autoplay blocked (no tap yet): say it on the first tap instead of staying silent
+        if (err && err.name === 'NotAllowedError' && !window.__pendingSay) {
+          const mine = token;
+          window.__pendingSay = () => { window.__pendingSay = null; if (mine === token) { fake(); a.play().then(() => {}, () => stopMeters()); a.onended = () => { stopMeters(); }; } };
+          addEventListener('pointerdown', () => window.__pendingSay && window.__pendingSay(), { once: true, capture: true });
+        }
+        res();
+      });
     });
   }
   function playPcm(b64, my) {
