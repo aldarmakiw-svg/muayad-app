@@ -723,7 +723,7 @@ const AI = (() => {
     const tried = new Set();
     let models = [...new Set([lastGood, ...FALLBACK].filter(Boolean))];
     const wait = json || maxTokens > 600 ? 30000 : 15000; // give up on a hanging model and try the next
-    let lastErr;
+    let lastErr, blocked = false;
     for (let attempt = 0; attempt < 9; attempt++) {
       const m = models.find(x => !tried.has(x)); if (!m) break; tried.add(m);
       const body = { contents, safetySettings: SAFETY, generationConfig: { temperature: temp, maxOutputTokens: maxTokens } };
@@ -738,7 +738,7 @@ const AI = (() => {
         if (r.status === 400 || r.status === 403) { const t = await r.text(); throw new Error(/API_KEY|key/i.test(t) ? 'BADKEY' : 'E' + r.status); }
         const j = await r.json();
         const c = j.candidates && j.candidates[0];
-        if (!c || c.finishReason === 'SAFETY' || (j.promptFeedback && j.promptFeedback.blockReason)) return { blocked: true, text: '' };
+        if (!c || c.finishReason === 'SAFETY' || (j.promptFeedback && j.promptFeedback.blockReason)) { blocked = true; continue; } // filters differ per model: try the next before giving up
         const text = (c.content && c.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
         if (!text) { lastErr = new Error('EMPTY'); continue; } // ran out of tokens while thinking: try the next model
         lastGood = m;
@@ -748,6 +748,7 @@ const AI = (() => {
         lastErr = e.name === 'AbortError' ? new Error('TIMEOUT') : e;
       }
     }
+    if (blocked) return { blocked: true, text: '' };
     throw lastErr || new Error('FAIL');
   }
   async function tts(text, en) {
