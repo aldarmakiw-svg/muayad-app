@@ -739,7 +739,8 @@ const AI = (() => {
         const j = await r.json();
         const c = j.candidates && j.candidates[0];
         if (!c || c.finishReason === 'SAFETY' || (j.promptFeedback && j.promptFeedback.blockReason)) return { blocked: true, text: '' };
-        const text = (c.content && c.content.parts || []).map(p => p.text || '').join('').trim();
+        const text = (c.content && c.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+        if (!text) { lastErr = new Error('EMPTY'); continue; } // ran out of tokens while thinking: try the next model
         lastGood = m;
         return { text };
       } catch (e) {
