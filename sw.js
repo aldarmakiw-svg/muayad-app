@@ -1,5 +1,5 @@
 // offline cache for the PWA (iPhone / browser). Network-first for index, cache-first for assets.
-const V = 'muayad-202612032105';
+const V = 'muayad-202612032215';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable.png"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
